@@ -158,12 +158,12 @@ label{display:flex; flex-direction:column; gap:.3rem; font-size:.8rem; font-weig
 .grade.g-bad:hover{border-color:var(--bad); background:var(--bad-tint); color:var(--bad)}
 .grade.g-warn:hover{border-color:var(--warn); background:var(--warn-tint); color:var(--warn)}
 .grade.g-ok:hover{border-color:var(--ok); background:var(--ok-tint); color:var(--ok)}
-.heard{
+.feedback{
   font-size:.85rem; padding:.6rem .75rem; border-radius:4px; background:var(--surface-2);
   border-left:3px solid var(--ink-faint);
 }
-.heard.hit{border-left-color:var(--ok)}
-.heard.miss{border-left-color:var(--warn)}
+.feedback.hit{border-left-color:var(--ok)}
+.feedback.miss{border-left-color:var(--warn)}
 .spacer{flex:1; min-height:.5rem}
 
 /* ---- list ---- */
@@ -323,17 +323,39 @@ function toks(s){
 }
 const content = s => toks(s).filter(w => !STOP.has(w));
 
-function saidAnswer(answer, heard){
+function lev(a, b){
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m || !n) return m || n;
+  let prev = Array.from({length: n + 1}, (_, i) => i);
+  for (let i = 1; i <= m; i++){
+    const cur = [i];
+    for (let j = 1; j <= n; j++){
+      cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+// Typed answers carry typos and missing apostrophes; longer words get more slack.
+function tokenClose(a, b){
+  if (a === b) return true;
+  const L = Math.max(a.length, b.length);
+  if (L < 4) return false;
+  return lev(a, b) <= (L >= 7 ? 2 : 1);
+}
+function answerGiven(answer, text){
   const want = content(answer);
   if (!want.length) return false;
-  const got = new Set(content(heard));
-  return want.filter(w => got.has(w)).length / want.length >= 0.75;
+  const got = content(text);
+  return want.filter(w => got.some(g => tokenClose(w, g))).length / want.length >= 0.75;
 }
-// Suggest a grade from a transcript. Never final — the user always confirms.
-function suggest(q, heard){
-  const answers = q.own ? [me().own[q.id] || ""] : q.a;
-  const hits = answers.filter(a => a && saidAnswer(a, heard));
-  return hits.length >= (q.n || 1);
+// Grade typed input. Only ever a suggestion — the user confirms or overrides.
+function matchTyped(q, text){
+  const answers = q.own ? [(me().own[q.id] || "").trim()] : q.a;
+  const matched = answers.filter(a => a && answerGiven(a, text));
+  const need = q.n || 1;
+  return {hit: matched.length >= need, matched: matched, need: need};
 }
 
 /* ---------------- speech ---------------- */
@@ -355,30 +377,6 @@ function speak(text, rate){
     speechSynthesis.speak(u);
   } catch(e){}
 }
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let micBlocked = false, activeRec = null;
-const micUsable = () => !!SR && !micBlocked;
-function listen(onHeard, onEnd){
-  if (!micUsable()) return null;
-  let r;
-  try { r = new SR(); } catch(e){ micBlocked = true; return null; }
-  r.lang = "en-US"; r.interimResults = false; r.maxAlternatives = 3;
-  r.onresult = e => {
-    const alts = Array.from(e.results[0]).map(a => a.transcript);
-    onHeard(alts.join(" | "), alts);
-  };
-  r.onerror = e => {
-    if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "network"){
-      micBlocked = true;
-    }
-    onEnd(e.error);
-  };
-  r.onend = () => onEnd(null);
-  try { r.start(); } catch(e){ micBlocked = true; return null; }
-  activeRec = r;
-  return r;
-}
-function stopListening(){ try { if (activeRec) activeRec.abort(); } catch(e){} activeRec = null; }
 
 /* ---------------- view state ---------------- */
 let view = "today", sess = null, exam = null, eng = null, browse = {f:"all", q:""};
@@ -436,7 +434,7 @@ function screenToday(){
       </div>
     </div>
 
-    <button class="btn primary wide" data-act="study">${due ? `Start drill — ${Math.min(due, 20)} question${Math.min(due,20)===1?"":"s"}` : "Study ahead"}</button>
+    <button class="btn primary wide" data-act="study">${due ? `Start flashcards — ${Math.min(due, 20)} card${Math.min(due,20)===1?"":"s"}` : "Flashcards — study ahead"}</button>
 
     ${left !== null ? `<div class="note ${left <= 14 ? "" : "info"}">
       <b>${left > 0 ? left + " day" + (left === 1 ? "" : "s") + " until your interview" : left === 0 ? "Your interview is today" : "Interview date has passed"}</b>
@@ -507,12 +505,7 @@ function askCard(q, opts){
     <div class="qtext">${esc(q.q)}</div>
     <div class="row">
       <button class="btn ghost" data-act="say" data-text="${esc(q.q)}" aria-label="Read the question aloud">Hear it again</button>
-      ${micUsable() && !opts.shown ? `<button class="btn ghost" data-act="mic">${opts.listening ? "Listening…" : "Answer with mic"}</button>` : ""}
     </div>
-    ${opts.heard ? `<div class="heard ${opts.hit ? "hit" : "miss"}">
-      <b>Heard:</b> ${esc(opts.heard)}<br>
-      <span class="tiny">${opts.hit ? "Sounds right — confirm below." : "Not matched. Speech recognition is unreliable; grade yourself."}</span>
-    </div>` : ""}
     ${opts.shown ? `
       ${answers.length ? `<ul class="answers">${answers.map(a => `<li>${esc(a)}</li>`).join("")}</ul>`
         : `<div class="note">You haven't saved your answer for this one yet.
@@ -532,7 +525,7 @@ function screenStudy(){
     return `<div class="stack" style="gap:1rem">
       <div class="card">
         <div class="eyebrow">Session complete</div>
-        <h2 style="font-family:var(--serif); font-size:1.6rem; font-weight:400">${sess.done} question${sess.done===1?"":"s"} reviewed.</h2>
+        <h2 style="font-family:var(--serif); font-size:1.6rem; font-weight:400">${sess.done} card${sess.done===1?"":"s"} reviewed.</h2>
         <div class="muted">Your pass estimate is now <b class="num">${pct}%</b>.</div>
       </div>
       <button class="btn primary wide" data-act="study-restart">Another round</button>
@@ -543,7 +536,7 @@ function screenStudy(){
   const pctDone = Math.round((sess.i / sess.queue.length) * 100);
   return `<div class="drill">
     <div class="progressbar"><i style="width:${pctDone}%"></i></div>
-    <div class="row"><span class="tiny grow">Question ${sess.i + 1} of ${sess.queue.length}</span>
+    <div class="row"><span class="tiny grow">Card ${sess.i + 1} of ${sess.queue.length}</span>
       <button class="btn ghost" data-act="end-session">End</button></div>
     ${askCard(q, sess)}
     <div class="spacer"></div>
@@ -552,7 +545,7 @@ function screenStudy(){
         <button class="grade g-warn" data-act="grade" data-g="warn"><b>Shaky</b>see it again</button>
         <button class="grade g-ok" data-act="grade" data-g="ok"><b>Got it</b>space it out</button>
       </div>`
-      : `<button class="btn primary wide" data-act="reveal">Show the answer</button>`}
+      : `<button class="btn primary wide" data-act="reveal">Flip the card</button>`}
   </div>`;
 }
 
@@ -562,7 +555,9 @@ function screenExam(){
       <div class="eyebrow">Mock civics test</div>
       <h2 style="font-family:var(--serif); font-size:1.5rem; font-weight:400">Twenty questions, twelve to pass.</h2>
       <div class="muted">Same rules as the real thing: the officer draws up to 20 questions from all 128 and stops
-        as soon as you reach 12 right or 9 wrong. Nothing here changes your review schedule.</div>
+        as soon as you reach 12 right or 9 wrong.</div>
+      <div class="muted">Type your answers here rather than self-grading. Spelling and wording are forgiven —
+        it looks for the right idea, not the exact string — and you can override any call it gets wrong.</div>
     </div>
     <button class="btn primary wide" data-act="exam-start">Begin</button>
     ${me().exams.length ? `<div class="card"><div class="eyebrow">History</div>
@@ -601,13 +596,27 @@ function screenExam(){
       <span class="tiny num">Q${exam.i + 1}</span>
     </div>
     ${askCard(q, exam)}
+    ${exam.result ? `<div class="feedback ${exam.result.hit ? "hit" : "miss"}">
+      <b>${exam.result.hit ? "Counted as correct" : "Not matched"}</b>${
+        exam.result.need > 1 ? ` — you gave ${exam.result.matched.length} of the ${exam.result.need} needed.` : "."}
+      <br><span class="tiny">Confirm or override below. The app is guessing; you know what you meant.</span>
+    </div>` : ""}
     <div class="spacer"></div>
     ${exam.shown
       ? `<div class="grades" style="grid-template-columns:1fr 1fr">
-          <button class="grade g-bad" data-act="exam-mark" data-ok="0"><b>Wrong</b></button>
-          <button class="grade g-ok" data-act="exam-mark" data-ok="1"><b>Right</b></button>
+          <button class="grade g-bad" data-act="exam-mark" data-ok="0"
+            ${exam.result && !exam.result.hit ? 'style="border-color:var(--bad); background:var(--bad-tint); color:var(--bad)"' : ""}><b>Wrong</b></button>
+          <button class="grade g-ok" data-act="exam-mark" data-ok="1"
+            ${exam.result && exam.result.hit ? 'style="border-color:var(--ok); background:var(--ok-tint); color:var(--ok)"' : ""}><b>Right</b></button>
         </div>`
-      : `<button class="btn primary wide" data-act="exam-reveal">Show the answer</button>`}
+      : `<label>Your answer${(q.n || 1) > 1 ? ` — name ${q.n}, separated by commas` : ""}
+           <textarea data-field="exam-typed" placeholder="Type what you'd say out loud"
+             spellcheck="false" autocapitalize="sentences">${esc(exam.typed || "")}</textarea>
+         </label>
+         <div class="row" style="gap:.5rem">
+           <button class="btn primary grow" data-act="exam-check">Check</button>
+           <button class="btn grow" data-act="exam-reveal">I don't know</button>
+         </div>`}
   </div>`;
 }
 
@@ -630,9 +639,7 @@ function screenEnglish(){
         <div class="qtext">${esc(sentence)}</div>
         <div class="row">
           <button class="btn ghost" data-act="say" data-text="${esc(sentence)}">Hear it read</button>
-          ${micUsable() ? `<button class="btn ghost" data-act="eng-mic">${eng.listening ? "Listening…" : "Check with mic"}</button>` : ""}
         </div>
-        ${eng.heard ? `<div class="heard ${eng.hit?"hit":"miss"}"><b>Heard:</b> ${esc(eng.heard)}</div>` : ""}
       </div>
       <div class="grades" style="grid-template-columns:1fr 1fr">
         <button class="grade g-warn" data-act="eng-grade" data-g="0"><b>Struggled</b></button>
@@ -738,11 +745,9 @@ function screenSettings(){
     <div class="card">
       <div class="eyebrow">Voice</div>
       <button class="btn" data-act="toggle-voice">Read questions aloud: <b>${p.voice ? "on" : "off"}</b></button>
-      <div class="tiny">${SR
-        ? (micBlocked
-            ? "Microphone answering was blocked by the browser, so it's switched off. Self-grading works exactly the same."
-            : "Your browser supports answering by microphone. It may still ask permission, and it can misjudge accents — you always confirm the grade yourself.")
-        : "This browser has no speech recognition, so microphone answering is off. Everything else works."}</div>
+      <div class="tiny">${"speechSynthesis" in window
+        ? "Questions and dictated sentences are spoken by your device, so flashcards work as listening practice too."
+        : "This browser can't speak, so questions are shown as text only. Everything else works."}</div>
     </div>
 
     <div class="card">
@@ -755,7 +760,7 @@ function screenSettings(){
 }
 
 /* ---------------- render ---------------- */
-const TABS = [["today","Today"],["study","Study"],["exam","Exam"],["english","English"],["browse","All"]];
+const TABS = [["today","Today"],["study","Cards"],["exam","Exam"],["english","English"],["browse","All"]];
 function render(){
   const p = me();
   const body =
@@ -785,7 +790,7 @@ document.addEventListener("click", e => {
   if (!el) return;
   const act = el.dataset.act;
 
-  if (act === "tab"){ stopListening(); view = el.dataset.v; if (view === "study" && !sess) startSession(); return render(); }
+  if (act === "tab"){ view = el.dataset.v; if (view === "study" && !sess) startSession(); return render(); }
   if (act === "go-today"){ view = "today"; return render(); }
   if (act === "settings"){ view = "settings"; return render(); }
   if (act === "say"){ return speak(el.dataset.text, 0.88); }
@@ -799,16 +804,20 @@ document.addEventListener("click", e => {
     record(q.id, g);
     sess.done++;
     if (g === "bad" && sess.queue.length < 60) sess.queue.splice(sess.i + 5, 0, q.id); // resurface this session
-    sess.i++; sess.shown = false; sess.heard = null; sess.hit = null;
+    sess.i++; sess.shown = false;
     render(); return speakCurrent();
   }
-  if (act === "mic") return runMic(sess, BY_ID[sess.queue[sess.i]]);
 
   if (act === "exam-start" || act === "exam-again"){
-    exam = {queue: shuffled(Q.map(q => q.id)).slice(0, 20), i:0, correct:0, wrong:[], asked:0, shown:false, over:false};
+    exam = {queue: shuffled(Q.map(q => q.id)).slice(0, 20), i:0, correct:0, wrong:[], asked:0,
+            shown:false, over:false, typed:"", result:null};
     render(); return speakCurrent();
   }
-  if (act === "exam-reveal"){ exam.shown = true; return render(); }
+  if (act === "exam-check"){
+    exam.result = matchTyped(BY_ID[exam.queue[exam.i]], exam.typed || "");
+    exam.shown = true; return render();
+  }
+  if (act === "exam-reveal"){ exam.shown = true; exam.result = null; return render(); }
   if (act === "exam-mark"){
     const q = BY_ID[exam.queue[exam.i]];
     exam.asked++;
@@ -819,13 +828,13 @@ document.addEventListener("click", e => {
       me().exams.push({ts:Date.now(), asked:exam.asked, correct:exam.correct, passed:exam.passed});
       save(); return render();
     }
-    exam.i++; exam.shown = false; exam.heard = null; exam.hit = null;
+    exam.i++; exam.shown = false; exam.typed = ""; exam.result = null;
     render(); return speakCurrent();
   }
 
-  if (act === "eng-mode"){ eng = {mode:el.dataset.m, i:0, shown:false, typed:"", checked:null, heard:null}; return render(); }
+  if (act === "eng-mode"){ eng = {mode:el.dataset.m, i:0, shown:false, typed:"", checked:null}; return render(); }
   if (act === "eng-grade" || act === "eng-next"){
-    eng.i++; eng.typed = ""; eng.checked = null; eng.heard = null; eng.hit = null;
+    eng.i++; eng.typed = ""; eng.checked = null;
     render();
     if (eng.mode === "writing") speak(ENG.writing[eng.i % ENG.writing.length], 0.82);
     return;
@@ -834,10 +843,6 @@ document.addEventListener("click", e => {
     const target = ENG.writing[eng.i % ENG.writing.length];
     eng.checked = diffWords(target, eng.typed);
     return render();
-  }
-  if (act === "eng-mic"){
-    const s = ENG.reading[eng.i % ENG.reading.length];
-    return runMicRaw(eng, heard => saidAnswer(s, heard));
   }
 
   if (act === "filter"){ browse.f = el.dataset.f; return render(); }
@@ -863,6 +868,7 @@ document.addEventListener("input", e => {
   if (f === "name"){ me().name = e.target.value || "Me"; save(); return; }
   if (f === "interview"){ me().interview = e.target.value; save(); return; }
   if (f === "typed"){ eng.typed = e.target.value; return; }
+  if (f === "exam-typed"){ exam.typed = e.target.value; return; }
   if (f === "search"){ browse.q = e.target.value; const pos = e.target.selectionStart; render();
     const n = document.querySelector('[data-field="search"]'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } }
 });
@@ -870,18 +876,6 @@ document.addEventListener("input", e => {
 function speakCurrent(){
   if (view === "study" && sess && sess.i < sess.queue.length) speak(BY_ID[sess.queue[sess.i]].q);
   else if (view === "exam" && exam && !exam.over) speak(BY_ID[exam.queue[exam.i]].q);
-}
-function runMic(ctx, q){
-  runMicRaw(ctx, heard => suggest(q, heard));
-}
-function runMicRaw(ctx, judge){
-  if (!micUsable()) return render();
-  ctx.listening = true; render();
-  const ok = listen(
-    heard => { ctx.heard = heard; ctx.hit = judge(heard); },
-    () => { ctx.listening = false; render(); }
-  );
-  if (!ok){ ctx.listening = false; render(); }
 }
 function diffWords(target, typed){
   const clean = s => s.toLowerCase().replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();

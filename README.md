@@ -10,15 +10,23 @@ offline after the first load.
 
 ## What it does
 
-- **Spaced repetition** over all 128 questions (Leitner boxes), 20 per sitting.
-- **Recall-first drilling.** The question is read aloud, you answer out loud, then
-  reveal and grade yourself. There is deliberately no multiple choice — the real
+Two ways to practise:
+
+- **Flashcards** — spaced repetition over all 128 questions (Leitner boxes), 20
+  per sitting. The question is read aloud, you answer out loud, flip the card, and
+  grade yourself. No typing. There is deliberately no multiple choice: the real
   test is oral and gives you no options to pick from.
+- **Exam** — a mock test following the actual stop rule (the officer stops at 12
+  correct or 9 incorrect). You type your answers and they are matched on meaning,
+  not exact strings: spelling slips, missing apostrophes, extra words and partial
+  phrasings all pass. Questions that ask you to name several things require that
+  many distinct answers. Every call can be overridden.
+
+Plus:
+
 - **A real readiness estimate.** Every load runs 4,000 simulated tests (20
   questions drawn from the 128, 12 needed to pass) using your per-question
   confidence, and reports how many you'd pass.
-- **Mock exam** following the actual stop rule: the officer stops at 12 correct
-  or 9 incorrect.
 - **English reading and writing drills** built from the official USCIS vocabulary
   lists.
 - **Separate profiles**, each stored locally in that browser. Nothing is uploaded.
