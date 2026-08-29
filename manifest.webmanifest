@@ -1,0 +1,31 @@
+{
+  "name": "Naturalization Drill",
+  "short_name": "Civics",
+  "description": "Spaced-repetition study app for the 2025 USCIS naturalization civics test: all 128 official questions, English reading and writing drills, and a mock exam that follows the real stop rule.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2F2EE",
+  "theme_color": "#3C3B6E",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

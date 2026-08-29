@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Spaced-repetition study app for the 2025 USCIS naturalization civics test: all 128 official questions, English reading and writing drills, and a mock exam that follows the real stop rule.">
+<meta name="theme-color" content="#F2F2EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131421" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Civics">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<title>Naturalization Drill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&display=swap">
+
+<style>
+:root{
+  --ground:#F2F2EE; --surface:#FFFFFF; --surface-2:#EAEAE4;
+  --ink:#191A2B; --ink-soft:#5A5C72; --ink-faint:#8A8CA0;
+  --accent:#3C3B6E; --accent-tint:#E4E4EF; --on-accent:#FFFFFF;
+  --rule:#D8D8D0;
+  --ok:#3F6B4A; --ok-tint:#E2ECE4;
+  --warn:#8A6A22; --warn-tint:#F1E9D6;
+  --bad:#B22234; --bad-tint:#F5E1E3;
+  --sans:"Public Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --serif:"Newsreader","Iowan Old Style",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#131421; --surface:#1C1D2D; --surface-2:#25273A;
+    --ink:#ECECF4; --ink-soft:#9B9DB8; --ink-faint:#6E7089;
+    --accent:#9694D8; --accent-tint:#262742; --on-accent:#14152A;
+    --rule:#2E3045;
+    --ok:#7FB08D; --ok-tint:#1E2A24;
+    --warn:#D2A94E; --warn-tint:#2C2519;
+    --bad:#E8697C; --bad-tint:#2E1B21;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#131421; --surface:#1C1D2D; --surface-2:#25273A;
+  --ink:#ECECF4; --ink-soft:#9B9DB8; --ink-faint:#6E7089;
+  --accent:#9694D8; --accent-tint:#262742; --on-accent:#14152A;
+  --rule:#2E3045;
+  --ok:#7FB08D; --ok-tint:#1E2A24;
+  --warn:#D2A94E; --warn-tint:#2C2519;
+  --bad:#E8697C; --bad-tint:#2E1B21;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:var(--sans); font-size:16px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+#app{max-width:34rem; margin:0 auto; padding:0 1.15rem 5.5rem; min-height:100vh}
+h1,h2,h3{margin:0; text-wrap:balance; font-weight:600; letter-spacing:-0.01em}
+button{font:inherit; color:inherit; cursor:pointer; border:none; background:none}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important}}
+
+/* ---- shared atoms ---- */
+.eyebrow{
+  font-size:.66rem; font-weight:700; letter-spacing:.13em; text-transform:uppercase;
+  color:var(--ink-faint);
+}
+.card{
+  background:var(--surface); border:1px solid var(--rule); border-radius:4px;
+  padding:1rem 1.05rem; display:flex; flex-direction:column; gap:.6rem;
+}
+.stack{display:flex; flex-direction:column}
+.row{display:flex; align-items:center; gap:.55rem}
+.grow{flex:1}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-soft); font-size:.85rem}
+.tiny{color:var(--ink-faint); font-size:.75rem; line-height:1.45}
+
+.btn{
+  border:1px solid var(--rule); background:var(--surface); border-radius:4px;
+  padding:.7rem 1rem; font-weight:600; font-size:.92rem; text-align:center;
+  display:flex; align-items:center; justify-content:center; gap:.4rem;
+  transition:background .12s ease, border-color .12s ease;
+}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45; cursor:default}
+.btn.ghost{border-color:transparent; background:transparent; color:var(--ink-soft); padding:.45rem .6rem}
+.btn.ghost:hover{background:var(--surface-2); color:var(--ink)}
+
+.chip{
+  display:inline-flex; align-items:center; gap:.3rem; border-radius:999px;
+  padding:.16rem .55rem; font-size:.7rem; font-weight:600; letter-spacing:.03em;
+  border:1px solid transparent; white-space:nowrap;
+  background:var(--surface-2); color:var(--ink-soft);
+}
+.chip.star{background:var(--accent-tint); color:var(--accent)}
+.chip.ok{background:var(--ok-tint); color:var(--ok)}
+.chip.warn{background:var(--warn-tint); color:var(--warn)}
+.chip.bad{background:var(--bad-tint); color:var(--bad)}
+
+input[type=text],input[type=date],textarea{
+  width:100%; font:inherit; color:var(--ink); background:var(--ground);
+  border:1px solid var(--rule); border-radius:4px; padding:.6rem .7rem;
+}
+textarea{resize:vertical; min-height:5rem; font-size:1.05rem}
+label{display:flex; flex-direction:column; gap:.3rem; font-size:.8rem; font-weight:600; color:var(--ink-soft)}
+
+/* ---- header ---- */
+.top{
+  display:flex; align-items:center; gap:.6rem; padding:1.1rem 0 .9rem;
+  border-bottom:1px solid var(--rule); margin-bottom:1.1rem;
+}
+.who{
+  display:flex; align-items:center; gap:.4rem; font-weight:600; font-size:.85rem;
+  border:1px solid var(--rule); border-radius:999px; padding:.28rem .7rem; background:var(--surface);
+}
+.who .dot{width:.5rem; height:.5rem; border-radius:50%; background:var(--accent)}
+
+/* ---- gauge ---- */
+.gauge{display:flex; flex-direction:column; align-items:center; gap:.1rem; padding:.4rem 0 .2rem}
+.gauge svg{width:100%; max-width:16rem; height:auto; display:block}
+.gauge .pct{
+  font-size:2.9rem; font-weight:700; line-height:1; letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums; margin-top:-2.6rem;
+}
+.gauge .verdict{font-size:.9rem; font-weight:600; margin-top:.45rem; text-align:center}
+.gauge .sub{font-size:.78rem; color:var(--ink-soft); text-align:center; text-wrap:balance; max-width:22rem}
+
+.stats{display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--rule); margin-top:.85rem}
+.stat{padding:.7rem .2rem .1rem; text-align:center; border-right:1px solid var(--rule)}
+.stat:last-child{border-right:none}
+.stat b{display:block; font-size:1.3rem; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.02em}
+.stat span{font-size:.66rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-faint)}
+
+/* ---- drill ---- */
+.drill{display:flex; flex-direction:column; gap:1rem; min-height:calc(100vh - 11rem)}
+.progressbar{height:3px; background:var(--surface-2); border-radius:2px; overflow:hidden}
+.progressbar i{display:block; height:100%; background:var(--accent); transition:width .25s ease}
+.qtext{
+  font-family:var(--serif); font-size:1.65rem; line-height:1.28; font-weight:400;
+  letter-spacing:-.01em; text-wrap:balance; margin:.2rem 0 .1rem;
+}
+.answers{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.42rem}
+.answers li{
+  font-family:var(--serif); font-size:1.12rem; line-height:1.35;
+  padding-left:.95rem; border-left:2px solid var(--accent);
+}
+.grades{display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem}
+.grade{border-radius:4px; padding:.8rem .4rem; border:1px solid var(--rule); background:var(--surface); font-weight:600; font-size:.85rem}
+.grade b{display:block; font-size:.95rem}
+.grade.g-bad:hover{border-color:var(--bad); background:var(--bad-tint); color:var(--bad)}
+.grade.g-warn:hover{border-color:var(--warn); background:var(--warn-tint); color:var(--warn)}
+.grade.g-ok:hover{border-color:var(--ok); background:var(--ok-tint); color:var(--ok)}
+.heard{
+  font-size:.85rem; padding:.6rem .75rem; border-radius:4px; background:var(--surface-2);
+  border-left:3px solid var(--ink-faint);
+}
+.heard.hit{border-left-color:var(--ok)}
+.heard.miss{border-left-color:var(--warn)}
+.spacer{flex:1; min-height:.5rem}
+
+/* ---- list ---- */
+.qrow{
+  display:flex; gap:.7rem; padding:.75rem 0; border-bottom:1px solid var(--rule);
+  align-items:flex-start; text-align:left; width:100%;
+}
+.qrow .id{font-size:.78rem; font-weight:700; color:var(--ink-faint); font-variant-numeric:tabular-nums; min-width:1.9rem; padding-top:.12rem}
+.qrow .q{flex:1; font-size:.95rem; line-height:1.4}
+.box{width:.42rem; height:1.5rem; border-radius:1px; background:var(--surface-2); flex-shrink:0; margin-top:.1rem}
+.box[data-b="0"]{background:var(--rule)}
+.box[data-b="1"],.box[data-b="2"]{background:var(--bad)}
+.box[data-b="3"]{background:var(--warn)}
+.box[data-b="4"],.box[data-b="5"]{background:var(--ok)}
+.filters{display:flex; gap:.4rem; overflow-x:auto; padding:.2rem 0 .6rem; -webkit-overflow-scrolling:touch}
+.filters button{
+  border:1px solid var(--rule); background:var(--surface); border-radius:999px;
+  padding:.3rem .75rem; font-size:.78rem; font-weight:600; white-space:nowrap; color:var(--ink-soft);
+}
+.filters button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--on-accent)}
+
+/* ---- tabs ---- */
+.tabs{
+  position:fixed; left:0; right:0; bottom:0; z-index:20;
+  background:var(--surface); border-top:1px solid var(--rule);
+  display:flex; padding-bottom:env(safe-area-inset-bottom);
+}
+.tabs button{
+  flex:1; padding:.72rem .2rem .8rem; font-size:.66rem; font-weight:700;
+  letter-spacing:.07em; text-transform:uppercase; color:var(--ink-faint);
+  border-top:2px solid transparent; margin-top:-1px;
+}
+.tabs button[aria-current="page"]{color:var(--accent); border-top-color:var(--accent)}
+
+.note{
+  border-left:3px solid var(--warn); background:var(--warn-tint); color:var(--ink);
+  padding:.65rem .8rem; border-radius:0 4px 4px 0; font-size:.82rem; line-height:1.45;
+}
+.note.info{border-left-color:var(--accent); background:var(--accent-tint)}
+.divider{height:1px; background:var(--rule); margin:.3rem 0}
+.foot{font-size:.72rem; color:var(--ink-faint); line-height:1.5; padding:1.4rem 0 .5rem; border-top:1px solid var(--rule); margin-top:1.6rem}
+.wdiff{display:flex; flex-wrap:wrap; gap:.3rem; font-family:var(--serif); font-size:1.1rem}
+.wdiff span{padding:.05rem .28rem; border-radius:3px}
+.wdiff .w-ok{background:var(--ok-tint); color:var(--ok)}
+.wdiff .w-no{background:var(--bad-tint); color:var(--bad); text-decoration:line-through}
+.wdiff .w-add{background:var(--warn-tint); color:var(--warn)}
+</style>
+<style>*{margin:0}</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+"use strict";
+const DATA = {"civics":[{"id":1,"sec":"American Government","sub":"Principles of American Government","q":"What is the form of government of the United States?","a":["Republic","Constitution-based federal republic","Representative democracy"],"n":1},{"id":2,"sec":"American Government","sub":"Principles of American Government","q":"What is the supreme law of the land?","a":["(U.S.) Constitution"],"n":1,"star":1},{"id":3,"sec":"American Government","sub":"Principles of American Government","q":"Name one thing the U.S. Constitution does.","a":["Forms the government","Defines powers of government","Defines the parts of government","Protects the rights of the people"],"n":1},{"id":4,"sec":"American Government","sub":"Principles of American Government","q":"The U.S. Constitution starts with the words “We the People.” What does “We the People” mean?","a":["Self-government","Popular sovereignty","Consent of the governed","People should govern themselves","(Example of) social contract"],"n":1},{"id":5,"sec":"American Government","sub":"Principles of American Government","q":"How are changes made to the U.S. Constitution?","a":["Amendments","The amendment process"],"n":1},{"id":6,"sec":"American Government","sub":"Principles of American Government","q":"What does the Bill of Rights protect?","a":["(The basic) rights of Americans","(The basic) rights of people living in the United States"],"n":1},{"id":7,"sec":"American Government","sub":"Principles of American Government","q":"How many amendments does the U.S. Constitution have?","a":["Twenty-seven (27)"],"n":1,"star":1},{"id":8,"sec":"American Government","sub":"Principles of American Government","q":"Why is the Declaration of Independence important?","a":["It says America is free from British control.","It says all people are created equal.","It identifies inherent rights.","It identifies individual freedoms."],"n":1},{"id":9,"sec":"American Government","sub":"Principles of American Government","q":"What founding document said the American colonies were free from Britain?","a":["Declaration of Independence"],"n":1},{"id":10,"sec":"American Government","sub":"Principles of American Government","q":"Name two important ideas from the Declaration of Independence and the U.S. Constitution.","a":["Equality","Liberty","Social contract","Natural rights","Limited government","Self-government"],"n":2},{"id":11,"sec":"American Government","sub":"Principles of American Government","q":"The words “Life, Liberty, and the pursuit of Happiness” are in what founding document?","a":["Declaration of Independence"],"n":1},{"id":12,"sec":"American Government","sub":"Principles of American Government","q":"What is the economic system of the United States?","a":["Capitalism","Free market economy"],"n":1,"star":1},{"id":13,"sec":"American Government","sub":"Principles of American Government","q":"What is the rule of law?","a":["Everyone must follow the law.","Leaders must obey the law.","Government must obey the law.","No one is above the law."],"n":1},{"id":14,"sec":"American Government","sub":"Principles of American Government","q":"Many documents influenced the U.S. Constitution. Name one.","a":["Declaration of Independence","Articles of Confederation","Federalist Papers","Anti-Federalist Papers","Virginia Declaration of Rights","Fundamental Orders of Connecticut","Mayflower Compact","Iroquois Great Law of Peace"],"n":1},{"id":15,"sec":"American Government","sub":"Principles of American Government","q":"There are three branches of government. Why?","a":["So one part does not become too powerful","Checks and balances","Separation of powers"],"n":1},{"id":16,"sec":"American Government","sub":"System of Government","q":"Name the three branches of government.","a":["Legislative, executive, and judicial","Congress, president, and the courts"],"n":1},{"id":17,"sec":"American Government","sub":"System of Government","q":"The President of the United States is in charge of which branch of government?","a":["Executive branch"],"n":1},{"id":18,"sec":"American Government","sub":"System of Government","q":"What part of the federal government writes laws?","a":["(U.S.) Congress","(U.S. or national) legislature","Legislative branch"],"n":1},{"id":19,"sec":"American Government","sub":"System of Government","q":"What are the two parts of the U.S. Congress?","a":["Senate and House (of Representatives)"],"n":1},{"id":20,"sec":"American Government","sub":"System of Government","q":"Name one power of the U.S. Congress.","a":["Writes laws","Declares war","Makes the federal budget"],"n":1,"star":1},{"id":21,"sec":"American Government","sub":"System of Government","q":"How many U.S. senators are there?","a":["One hundred (100)"],"n":1},{"id":22,"sec":"American Government","sub":"System of Government","q":"How long is a term for a U.S. senator?","a":["Six (6) years"],"n":1},{"id":23,"sec":"American Government","sub":"System of Government","q":"Who is one of your state’s U.S. senators now?","a":[],"n":1,"own":"Your state's U.S. senators","lookup":["senate.gov","https://www.senate.gov/senators/senators-contact.htm"]},{"id":24,"sec":"American Government","sub":"System of Government","q":"How many voting members are in the House of Representatives?","a":["Four hundred thirty-five (435)"],"n":1},{"id":25,"sec":"American Government","sub":"System of Government","q":"How long is a term for a member of the House of Representatives?","a":["Two (2) years"],"n":1},{"id":26,"sec":"American Government","sub":"System of Government","q":"Why do U.S. representatives serve shorter terms than U.S. senators?","a":["To more closely follow public opinion"],"n":1},{"id":27,"sec":"American Government","sub":"System of Government","q":"How many senators does each state have?","a":["Two (2)"],"n":1},{"id":28,"sec":"American Government","sub":"System of Government","q":"Why does each state have two senators?","a":["Equal representation (for small states)","The Great Compromise (Connecticut Compromise)"],"n":1},{"id":29,"sec":"American Government","sub":"System of Government","q":"Name your U.S. representative.","a":[],"n":1,"own":"Your U.S. representative","lookup":["house.gov","https://www.house.gov/representatives/find-your-representative"]},{"id":30,"sec":"American Government","sub":"System of Government","q":"What is the name of the Speaker of the House of Representatives now?","a":["Mike Johnson","Johnson","James Michael Johnson (birth name)"],"n":1,"star":1,"volatile":"August 2026"},{"id":31,"sec":"American Government","sub":"System of Government","q":"Who does a U.S. senator represent?","a":["Citizens of their state","People of their state"],"n":1},{"id":32,"sec":"American Government","sub":"System of Government","q":"Who elects U.S. senators?","a":["Citizens from their state"],"n":1},{"id":33,"sec":"American Government","sub":"System of Government","q":"Who does a member of the House of Representatives represent?","a":["Citizens in their (congressional) district","Citizens in their district","People from their (congressional) district","People in their district"],"n":1},{"id":34,"sec":"American Government","sub":"System of Government","q":"Who elects members of the House of Representatives?","a":["Citizens from their (congressional) district"],"n":1},{"id":35,"sec":"American Government","sub":"System of Government","q":"Some states have more representatives than other states. Why?","a":["(Because of) the state’s population","(Because) they have more people","(Because) some states have more people"],"n":1},{"id":36,"sec":"American Government","sub":"System of Government","q":"The President of the United States is elected for how many years?","a":["Four (4) years"],"n":1,"star":1},{"id":37,"sec":"American Government","sub":"System of Government","q":"The President of the United States can serve only two terms. Why?","a":["(Because of) the 22nd Amendment","To keep the president from becoming too powerful"],"n":1},{"id":38,"sec":"American Government","sub":"System of Government","q":"What is the name of the President of the United States now?","a":["Donald J. Trump","Donald Trump","Trump"],"n":1,"star":1,"volatile":"August 2026"},{"id":39,"sec":"American Government","sub":"System of Government","q":"What is the name of the Vice President of the United States now?","a":["JD Vance","Vance"],"n":1,"star":1,"volatile":"August 2026"},{"id":40,"sec":"American Government","sub":"System of Government","q":"If the president can no longer serve, who becomes president?","a":["The Vice President (of the United States)"],"n":1},{"id":41,"sec":"American Government","sub":"System of Government","q":"Name one power of the president.","a":["Signs bills into law","Vetoes bills","Enforces laws","Commander in Chief (of the military)","Chief diplomat","Appoints federal judges"],"n":1},{"id":42,"sec":"American Government","sub":"System of Government","q":"Who is Commander in Chief of the U.S. military?","a":["The President (of the United States)"],"n":1},{"id":43,"sec":"American Government","sub":"System of Government","q":"Who signs bills to become laws?","a":["The President (of the United States)"],"n":1},{"id":44,"sec":"American Government","sub":"System of Government","q":"Who vetoes bills?","a":["The President (of the United States)"],"n":1,"star":1},{"id":45,"sec":"American Government","sub":"System of Government","q":"Who appoints federal judges?","a":["The President (of the United States)"],"n":1},{"id":46,"sec":"American Government","sub":"System of Government","q":"The executive branch has many parts. Name one.","a":["President (of the United States)","Cabinet","Federal departments and agencies"],"n":1},{"id":47,"sec":"American Government","sub":"System of Government","q":"What does the President’s Cabinet do?","a":["Advises the President (of the United States)"],"n":1},{"id":48,"sec":"American Government","sub":"System of Government","q":"What are two Cabinet-level positions?","a":["Attorney General","Secretary of Agriculture","Secretary of Commerce","Secretary of Education","Secretary of Energy","Secretary of Health and Human Services","Secretary of Homeland Security","Secretary of Housing and Urban Development","Secretary of the Interior","Secretary of Labor","Secretary of State","Secretary of Transportation","Secretary of the Treasury","Secretary of Veterans Affairs","Secretary of War (Defense)","Vice-President","Administrator of the Environmental Protection Agency","Administrator of the Small Business Administration","Director of the Central Intelligence Agency","Director of the Office of Management and Budget","Director of National Intelligence","United States Trade Representative"],"n":1},{"id":49,"sec":"American Government","sub":"System of Government","q":"Why is the Electoral College important?","a":["It decides who is elected president.","It provides a compromise between the popular election of the president and congressional selection."],"n":1},{"id":50,"sec":"American Government","sub":"System of Government","q":"What is one part of the judicial branch?","a":["Supreme Court","Federal Courts"],"n":1},{"id":51,"sec":"American Government","sub":"System of Government","q":"What does the judicial branch do?","a":["Reviews laws","Explains laws","Resolves disputes (disagreements) about the law","Decides if a law goes against the (U.S.) Constitution"],"n":1},{"id":52,"sec":"American Government","sub":"System of Government","q":"What is the highest court in the United States?","a":["Supreme Court"],"n":1,"star":1},{"id":53,"sec":"American Government","sub":"System of Government","q":"How many seats are on the Supreme Court?","a":["Nine (9)"],"n":1},{"id":54,"sec":"American Government","sub":"System of Government","q":"How many Supreme Court justices are usually needed to decide a case?","a":["Five (5)"],"n":1},{"id":55,"sec":"American Government","sub":"System of Government","q":"How long do Supreme Court justices serve?","a":["(For) life","Lifetime appointment","(Until) retirement"],"n":1},{"id":56,"sec":"American Government","sub":"System of Government","q":"Supreme Court justices serve for life. Why?","a":["To be independent (of politics)","To limit outside (political) influence"],"n":1},{"id":57,"sec":"American Government","sub":"System of Government","q":"Who is the Chief Justice of the United States now?","a":["John Roberts","John G. Roberts, Jr.","Roberts"],"n":1,"volatile":"August 2026"},{"id":58,"sec":"American Government","sub":"System of Government","q":"Name one power that is only for the federal government.","a":["Print paper money","Mint coins","Declare war","Create an army","Make treaties","Set foreign policy"],"n":1},{"id":59,"sec":"American Government","sub":"System of Government","q":"Name one power that is only for the states.","a":["Provide schooling and education","Provide protection (police)","Provide safety (fire departments)","Give a driver’s license","Approve zoning and land use"],"n":1},{"id":60,"sec":"American Government","sub":"System of Government","q":"What is the purpose of the 10th Amendment?","a":["(It states that the) powers not given to the federal government belong to the states or to the people."],"n":1},{"id":61,"sec":"American Government","sub":"System of Government","q":"Who is the governor of your state now?","a":[],"n":1,"star":1,"own":"Your state's governor","lookup":["usa.gov","https://www.usa.gov/states-and-territories"]},{"id":62,"sec":"American Government","sub":"System of Government","q":"What is the capital of your state?","a":[],"n":1,"own":"Your state capital","lookup":["usa.gov","https://www.usa.gov/states-and-territories"]},{"id":63,"sec":"American Government","sub":"Rights and Responsibilities","q":"There are four amendments to the U.S. Constitution about who can vote. Describe one of them.","a":["Citizens eighteen (18) and older (can vote).","You don’t have to pay (a poll tax) to vote.","Any citizen can vote. (Women and men can vote.)","A male citizen of any race (can vote)."],"n":1},{"id":64,"sec":"American Government","sub":"Rights and Responsibilities","q":"Who can vote in federal elections, run for federal office, and serve on a jury in the United States?","a":["Citizens","Citizens of the United States","U.S. citizens"],"n":1},{"id":65,"sec":"American Government","sub":"Rights and Responsibilities","q":"What are three rights of everyone living in the United States?","a":["Freedom of expression","Freedom of speech","Freedom of assembly","Freedom to petition the government","Freedom of religion","The right to bear arms"],"n":1},{"id":66,"sec":"American Government","sub":"Rights and Responsibilities","q":"What do we show loyalty to when we say the Pledge of Allegiance?","a":["The United States","The flag"],"n":1,"star":1},{"id":67,"sec":"American Government","sub":"Rights and Responsibilities","q":"Name two promises that new citizens make in the Oath of Allegiance.","a":["Give up loyalty to other countries","Defend the (U.S.) Constitution","Obey the laws of the United States","Serve in the military (if needed)","Serve (help, do important work for) the nation (if needed)","Be loyal to the United States"],"n":2},{"id":68,"sec":"American Government","sub":"Rights and Responsibilities","q":"How can people become United States citizens?","a":["Be born in the United States, under the conditions set by the 14th Amendment","Naturalize","Derive citizenship (under conditions set by Congress)"],"n":1},{"id":69,"sec":"American Government","sub":"Rights and Responsibilities","q":"What are two examples of civic participation in the United States?","a":["Vote","Run for office","Join a political party","Help with a campaign","Join a civic group","Join a community group","Give an elected official your opinion (on an issue)","Contact elected officials","Support or oppose an issue or policy","Write to a newspaper"],"n":1},{"id":70,"sec":"American Government","sub":"Rights and Responsibilities","q":"What is one way Americans can serve their country?","a":["Vote","Pay taxes","Obey the law","Serve in the military","Run for office","Work for local, state, or federal government"],"n":1},{"id":71,"sec":"American Government","sub":"Rights and Responsibilities","q":"Why is it important to pay federal taxes?","a":["Required by law","All people pay to fund the federal government","Required by the (U.S.) Constitution (16th Amendment)","Civic duty"],"n":1},{"id":72,"sec":"American Government","sub":"Rights and Responsibilities","q":"It is important for all men age 18 through 25 to register for the Selective Service. Name one reason why.","a":["Required by law","Civic duty","Makes the draft fair, if needed"],"n":1},{"id":73,"sec":"American History","sub":"Colonial Period and Independence","q":"The colonists came to America for many reasons. Name one.","a":["Freedom","Political liberty","Religious freedom","Economic opportunity","Escape persecution"],"n":1},{"id":74,"sec":"American History","sub":"Colonial Period and Independence","q":"Who lived in America before the Europeans arrived?","a":["American Indians","Native Americans"],"n":1,"star":1},{"id":75,"sec":"American History","sub":"Colonial Period and Independence","q":"What group of people was taken and sold as slaves?","a":["Africans","People from Africa"],"n":1},{"id":76,"sec":"American History","sub":"Colonial Period and Independence","q":"What war did the Americans fight to win independence from Britain?","a":["American Revolution","The (American) Revolutionary War","War for (American) Independence"],"n":1},{"id":77,"sec":"American History","sub":"Colonial Period and Independence","q":"Name one reason why the Americans declared independence from Britain.","a":["High taxes","Taxation without representation","British soldiers stayed in Americans’ houses (boarding, quartering)","They did not have self-government","Boston Massacre","Boston Tea Party (Tea Act)","Stamp Act","Sugar Act","Townshend Acts","Intolerable (Coercive) Acts"],"n":1},{"id":78,"sec":"American History","sub":"Colonial Period and Independence","q":"Who wrote the Declaration of Independence?","a":["(Thomas) Jefferson"],"n":1,"star":1},{"id":79,"sec":"American History","sub":"Colonial Period and Independence","q":"When was the Declaration of Independence adopted?","a":["July 4, 1776"],"n":1},{"id":80,"sec":"American History","sub":"Colonial Period and Independence","q":"The American Revolution had many important events. Name one.","a":["(Battle of) Bunker Hill","Declaration of Independence","Washington Crossing the Delaware (Battle of Trenton)","(Battle of) Saratoga","Valley Forge (Encampment)","(Battle of) Yorktown (British surrender at Yorktown)"],"n":1},{"id":81,"sec":"American History","sub":"Colonial Period and Independence","q":"There were 13 original states. Name five.","a":["New Hampshire","Massachusetts","Rhode Island","Connecticut","New York","New Jersey","Pennsylvania","Delaware","Maryland","Virginia","North Carolina","South Carolina","Georgia"],"n":5},{"id":82,"sec":"American History","sub":"Colonial Period and Independence","q":"What founding document was written in 1787?","a":["(U.S.) Constitution"],"n":1},{"id":83,"sec":"American History","sub":"Colonial Period and Independence","q":"The Federalist Papers supported the passage of the U.S. Constitution. Name one of the writers.","a":["(James) Madison","(Alexander) Hamilton","(John) Jay","Publius"],"n":1},{"id":84,"sec":"American History","sub":"Colonial Period and Independence","q":"Why were the Federalist Papers important?","a":["They helped people understand the (U.S.) Constitution.","They supported passing the (U.S.) Constitution."],"n":1},{"id":85,"sec":"American History","sub":"Colonial Period and Independence","q":"Benjamin Franklin is famous for many things. Name one.","a":["Founded the first free public libraries","First Postmaster General of the United States","Helped write the Declaration of Independence","Inventor","U.S. diplomat"],"n":1},{"id":86,"sec":"American History","sub":"Colonial Period and Independence","q":"George Washington is famous for many things. Name one.","a":["“Father of Our Country”","First president of the United States","General of the Continental Army","President of the Constitutional Convention"],"n":1,"star":1},{"id":87,"sec":"American History","sub":"Colonial Period and Independence","q":"Thomas Jefferson is famous for many things. Name one.","a":["Writer of the Declaration of Independence","Third president of the United States","Doubled the size of the United States (Louisiana Purchase)","First Secretary of State","Founded the University of Virginia","Writer of the Virginia Statute on Religious Freedom"],"n":1},{"id":88,"sec":"American History","sub":"Colonial Period and Independence","q":"James Madison is famous for many things. Name one.","a":["“Father of the Constitution”","Fourth president of the United States","President during the War of 1812","One of the writers of the Federalist Papers"],"n":1},{"id":89,"sec":"American History","sub":"Colonial Period and Independence","q":"Alexander Hamilton is famous for many things. Name one.","a":["First Secretary of the Treasury","One of the writers of the Federalist Papers","Helped establish the First Bank of the United States","Aide to General George Washington","Member of the Continental Congress"],"n":1},{"id":90,"sec":"American History","sub":"1800s","q":"What territory did the United States buy from France in 1803?","a":["Louisiana Territory","Louisiana"],"n":1},{"id":91,"sec":"American History","sub":"1800s","q":"Name one war fought by the United States in the 1800s.","a":["War of 1812","Mexican-American War","Civil War","Spanish-American War"],"n":1},{"id":92,"sec":"American History","sub":"1800s","q":"Name the U.S. war between the North and the South.","a":["The Civil War"],"n":1},{"id":93,"sec":"American History","sub":"1800s","q":"The Civil War had many important events. Name one.","a":["(Battle of) Fort Sumter","Emancipation Proclamation","(Battle of) Vicksburg","(Battle of) Gettysburg","Sherman’s March","(Surrender at) Appomattox","(Battle of) Antietam/Sharpsburg","Lincoln was assassinated."],"n":1},{"id":94,"sec":"American History","sub":"1800s","q":"Abraham Lincoln is famous for many things. Name one.","a":["Freed the slaves (Emancipation Proclamation)","Saved (or preserved) the Union","Led the United States during the Civil War","16th president of the United States","Delivered the Gettysburg Address"],"n":1,"star":1},{"id":95,"sec":"American History","sub":"1800s","q":"What did the Emancipation Proclamation do?","a":["Freed the slaves","Freed slaves in the Confederacy","Freed slaves in the Confederate states","Freed slaves in most Southern states"],"n":1},{"id":96,"sec":"American History","sub":"1800s","q":"What U.S. war ended slavery?","a":["The Civil War"],"n":1},{"id":97,"sec":"American History","sub":"1800s","q":"What amendment says all persons born or naturalized in the United States, and subject to the jurisdiction thereof, are U.S. citizens?","a":["14th Amendment"],"n":1},{"id":98,"sec":"American History","sub":"1800s","q":"When did all men get the right to vote?","a":["After the Civil War","During Reconstruction","(With the) 15th Amendment","1870"],"n":1},{"id":99,"sec":"American History","sub":"1800s","q":"Name one leader of the women’s rights movement in the 1800s.","a":["Susan B. Anthony","Elizabeth Cady Stanton","Sojourner Truth","Harriet Tubman","Lucretia Mott","Lucy Stone"],"n":1},{"id":100,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Name one war fought by the United States in the 1900s.","a":["World War I","World War II","Korean War","Vietnam War","(Persian) Gulf War"],"n":1},{"id":101,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Why did the United States enter World War I?","a":["Because Germany attacked U.S. (civilian) ships","To support the Allied Powers (England, France, Italy, and Russia)","To oppose the Central Powers (Germany, Austria-Hungary, the Ottoman Empire, and Bulgaria)"],"n":1},{"id":102,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"When did all women get the right to vote?","a":["1920","After World War I","(With the) 19 th Amendment"],"n":1},{"id":103,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"What was the Great Depression?","a":["Longest economic recession in modern history"],"n":1},{"id":104,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"When did the Great Depression start?","a":["The Great Crash (1929)","Stock market crash of 1929"],"n":1},{"id":105,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Who was president during the Great Depression and World War II?","a":["(Franklin) Roosevelt"],"n":1},{"id":106,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Why did the United States enter World War II?","a":["(Bombing of) Pearl Harbor","Japanese attacked Pearl Harbor","To support the Allied Powers (England, France, and Russia)","To oppose the Axis Powers (Germany, Italy, and Japan)"],"n":1},{"id":107,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Dwight Eisenhower is famous for many things. Name one.","a":["General during World War II","President at the end of (during) the Korean War","34 th president of the United States","Signed the Federal-Aid Highway Act of 1956 (Created the Interstate System)"],"n":1},{"id":108,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Who was the United States’ main rival during the Cold War?","a":["Soviet Union","USSR","Russia"],"n":1},{"id":109,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"During the Cold War, what was one main concern of the United States?","a":["Communism","Nuclear war"],"n":1},{"id":110,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Why did the United States enter the Korean War?","a":["To stop the spread of communism"],"n":1},{"id":111,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Why did the United States enter the Vietnam War?","a":["To stop the spread of communism"],"n":1},{"id":112,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"What did the civil rights movement do?","a":["Fought to end racial discrimination"],"n":1},{"id":113,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Martin Luther King, Jr. is famous for many things. Name one.","a":["Fought for civil rights","Worked for equality for all Americans","Worked to ensure that people would “not be judged by the color of their skin, but by the content of their character”"],"n":1,"star":1},{"id":114,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Why did the United States enter the Persian Gulf War?","a":["To force the Iraqi military from Kuwait"],"n":1},{"id":115,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"What major event happened on September 11, 2001 in the United States?","a":["Terrorists attacked the United States","Terrorists took over two planes and crashed them into the World Trade Center in New York City","Terrorists took over a plane and crashed into the Pentagon in Arlington, Virginia","Terrorists took over a plane originally aimed at Washington, D.C., and crashed in a field in Pennsylvania"],"n":1,"star":1},{"id":116,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Name one U.S. military conflict after the September 11, 2001 attacks.","a":["(Global) War on Terror","War in Afghanistan","War in Iraq"],"n":1},{"id":117,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Name one American Indian tribe in the United States.","a":["Apache","Blackfeet","Cayuga","Cherokee","Cheyenne","Chippewa","Choctaw","Creek","Crow","Hopi","Huron","Inupiat","Lakota","Mohawk","Mohegan","Navajo","Oneida","Onondaga","Pueblo","Seminole","Seneca","Shawnee","Sioux","Teton","Tuscarora For a complete list of tribes, please visit bia.gov."],"n":1},{"id":118,"sec":"American History","sub":"Recent American History and Other Important Historical Information","q":"Name one example of an American innovation.","a":["Light bulb","Automobile (cars, internal combustion engine)","Skyscrapers","Airplane","Assembly line","Landing on the moon","Integrated circuit (IC)"],"n":1},{"id":119,"sec":"Symbols And Holidays","sub":"Symbols","q":"What is the capital of the United States?","a":["Washington, D.C."],"n":1},{"id":120,"sec":"Symbols And Holidays","sub":"Symbols","q":"Where is the Statue of Liberty?","a":["New York (Harbor)","Liberty Island [Also acceptable are New Jersey, near New York City, and on the Hudson (River).]"],"n":1},{"id":121,"sec":"Symbols And Holidays","sub":"Symbols","q":"Why does the flag have 13 stripes?","a":["(Because there were) 13 original colonies","(Because the stripes) represent the original colonies"],"n":1,"star":1},{"id":122,"sec":"Symbols And Holidays","sub":"Symbols","q":"Why does the flag have 50 stars?","a":["(Because there is) one star for each state","(Because) each star represents a state","(Because there are) 50 states"],"n":1},{"id":123,"sec":"Symbols And Holidays","sub":"Symbols","q":"What is the name of the national anthem?","a":["The Star-Spangled Banner"],"n":1},{"id":124,"sec":"Symbols And Holidays","sub":"Symbols","q":"The Nation’s first motto was “E Pluribus Unum.” What does that mean?","a":["Out of many, one","We all become one"],"n":1},{"id":125,"sec":"Symbols And Holidays","sub":"Holidays","q":"What is Independence Day?","a":["A holiday to celebrate U.S. independence (from Britain)","The country’s birthday"],"n":1},{"id":126,"sec":"Symbols And Holidays","sub":"Holidays","q":"Name three national U.S. holidays.","a":["New Year’s Day","Martin Luther King, Jr. Day","Presidents Day (Washington’s Birthday)","Memorial Day","Juneteenth","Independence Day","Labor Day","Columbus Day","Veterans Day","Thanksgiving Day","Christmas Day"],"n":3,"star":1},{"id":127,"sec":"Symbols And Holidays","sub":"Holidays","q":"What is Memorial Day?","a":["A holiday to honor soldiers who died in military service"],"n":1},{"id":128,"sec":"Symbols And Holidays","sub":"Holidays","q":"What is Veterans Day?","a":["A holiday to honor people in the (U.S.) military","A holiday to honor people who have served (in the U.S. military)"],"n":1}],"english":{"reading":["Who was the first President?","What is the capital of the United States?","When do we vote for President?","Why do people want to come to America?","Where is the White House?","Name one state.","George Washington was the first President.","Who elects Congress?","The President lives in the White House.","What is the largest state?","How many states are in the United States?","Abraham Lincoln was President.","Who is on the dollar bill?","When is Flag Day?","Who was the second President?","Name one right in the Bill of Rights.","A citizen can vote.","What is the name of the President?","Congress can meet in the capital.","What are the colors of the American flag?","Who is the Father of Our Country?","When is Independence Day?","Where do Senators meet?","What state has the most people?","Why do we have a President?","Name one state in the north."],"writing":["Adams was the second President.","Alaska is the largest state.","California has the most people.","Canada is north of the United States.","Congress meets in Washington, D.C.","Delaware was the first state.","Citizens have the right to vote.","Citizens can vote.","Mexico is south of the United States.","New York City has the most people.","The flag is red, white, and blue.","The President lives in the White House.","The White House is in Washington, D.C.","We pay taxes.","We want to be free.","Washington is the Father of Our Country.","Lincoln was President during the Civil War.","People want freedom of speech.","Thanksgiving is in November.","Independence Day is in July.","Labor Day is in September.","Columbus Day is in October.","Memorial Day is in May.","Flag Day is in June.","We elect Senators.","We elect Congress.","We have fifty states.","American Indians lived here first.","The capital of the United States is Washington, D.C.","Citizens pay taxes."]}};
+const Q = DATA.civics, ENG = DATA.english;
+const BY_ID = Object.fromEntries(Q.map(q => [q.id, q]));
+const SOURCE = "M-1778 (09/25), uscis.gov — retrieved 28 Aug 2026";
+
+/* ---------------- storage ---------------- */
+const KEY = "natdrill.v1";
+function newProfile(name){
+  return {name:name, created:Date.now(), interview:"", own:{}, civics:{}, eng:{r:{},w:{}}, exams:[], voice:true};
+}
+function boot(){ return {active:"p1", profiles:{p1:newProfile("Me")}}; }
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || boot(); } catch(e){ S = boot(); }
+if (!S.profiles || !S.profiles[S.active]) S = boot();
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+const me = () => S.profiles[S.active];
+
+/* ---------------- scheduling (Leitner) ---------------- */
+const DAY = 864e5;
+const BASE_INTERVAL = [0, 0, 1, 3, 7, 16];   // index = box 1..5
+const CONF = [0.15, 0.35, 0.60, 0.78, 0.90, 0.97]; // index 0 = never seen
+
+function daysToInterview(){
+  const d = me().interview;
+  if (!d) return null;
+  const diff = Math.ceil((new Date(d + "T12:00").getTime() - Date.now()) / DAY);
+  return isNaN(diff) ? null : diff;
+}
+// With an interview close, compress the schedule so everything resurfaces in time.
+function interval(box){
+  const base = BASE_INTERVAL[box] || 0;
+  const left = daysToInterview();
+  if (left === null || left > 21 || base === 0) return base;
+  return Math.max(0, Math.min(base, Math.ceil(Math.max(left, 1) / 3)));
+}
+function rec(id){ return me().civics[id]; }
+function isDue(id){
+  const r = rec(id);
+  if (!r) return true;
+  return Date.now() - r.last >= interval(r.box) * DAY;
+}
+function confidence(q){
+  // An unanswered personal question is a near-certain miss — let it drag the score.
+  if (q.own && !(me().own[q.id] || "").trim()) return 0.05;
+  const r = rec(q.id);
+  return r ? CONF[r.box] : CONF[0];
+}
+function record(id, grade){
+  const p = me(), r = p.civics[id] || {box:1, last:0, seen:0, ok:0};
+  r.seen++;
+  if (grade === "ok"){ r.ok++; r.box = Math.min(5, r.box + 1); }
+  else if (grade === "warn"){ r.box = Math.max(1, r.box - 1); }  // shaky: bring it back sooner
+  else { r.box = 1; }
+  r.last = Date.now();
+  p.civics[id] = r;
+  save();
+}
+
+/* ---------------- readiness ---------------- */
+// The officer asks up to 20 of 128 and needs 12 right. Simulate that draw.
+function readiness(){
+  const ps = Q.map(confidence), N = ps.length, TRIALS = 4000, DRAW = 20, NEED = 12;
+  const idx = Array.from({length:N}, (_,i) => i);
+  let pass = 0;
+  for (let t = 0; t < TRIALS; t++){
+    let correct = 0;
+    for (let i = 0; i < DRAW; i++){
+      const j = i + Math.floor(Math.random() * (N - i));
+      const tmp = idx[i]; idx[i] = idx[j]; idx[j] = tmp;
+      if (Math.random() < ps[idx[i]]) correct++;
+    }
+    if (correct >= NEED) pass++;
+  }
+  return pass / TRIALS;
+}
+
+/* ---------------- text matching ---------------- */
+const ONES = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
+  eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+const TENS = {twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+const STOP = new Set("the a an of to in on and or is are was were be been for from at as it its by with that this".split(" "));
+
+function norm(s){
+  return String(s).toLowerCase()
+    .replace(/[‘’]/g, "'")
+    .replace(/\bu\.?\s?s\.?\s?a?\.?\b/g, "us")
+    .replace(/[^a-z0-9' ]+/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function toks(s){
+  const raw = norm(s).split(" ").filter(Boolean);
+  const out = [];
+  for (let i = 0; i < raw.length; i++){
+    const w = raw[i];
+    if (TENS[w] !== undefined && ONES[raw[i+1]] !== undefined && ONES[raw[i+1]] < 10){
+      out.push(String(TENS[w] + ONES[raw[i+1]])); i++; continue;
+    }
+    if (TENS[w] !== undefined){ out.push(String(TENS[w])); continue; }
+    if (ONES[w] !== undefined){ out.push(String(ONES[w])); continue; }
+    out.push(w);
+  }
+  return out;
+}
+const content = s => toks(s).filter(w => !STOP.has(w));
+
+function saidAnswer(answer, heard){
+  const want = content(answer);
+  if (!want.length) return false;
+  const got = new Set(content(heard));
+  return want.filter(w => got.has(w)).length / want.length >= 0.75;
+}
+// Suggest a grade from a transcript. Never final — the user always confirms.
+function suggest(q, heard){
+  const answers = q.own ? [me().own[q.id] || ""] : q.a;
+  const hits = answers.filter(a => a && saidAnswer(a, heard));
+  return hits.length >= (q.n || 1);
+}
+
+/* ---------------- speech ---------------- */
+let VOICE = null;
+function pickVoice(){
+  if (!("speechSynthesis" in window)) return;
+  const v = speechSynthesis.getVoices();
+  VOICE = v.find(x => x.lang === "en-US" && !/novelty|whisper|bells|organ|zarvox|bad news|good news/i.test(x.name))
+       || v.find(x => (x.lang || "").startsWith("en")) || null;
+}
+if ("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text, rate){
+  if (!me().voice || !("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (VOICE) u.voice = VOICE;
+    u.lang = "en-US"; u.rate = rate || 0.9;
+    speechSynthesis.speak(u);
+  } catch(e){}
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let micBlocked = false, activeRec = null;
+const micUsable = () => !!SR && !micBlocked;
+function listen(onHeard, onEnd){
+  if (!micUsable()) return null;
+  let r;
+  try { r = new SR(); } catch(e){ micBlocked = true; return null; }
+  r.lang = "en-US"; r.interimResults = false; r.maxAlternatives = 3;
+  r.onresult = e => {
+    const alts = Array.from(e.results[0]).map(a => a.transcript);
+    onHeard(alts.join(" | "), alts);
+  };
+  r.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "network"){
+      micBlocked = true;
+    }
+    onEnd(e.error);
+  };
+  r.onend = () => onEnd(null);
+  try { r.start(); } catch(e){ micBlocked = true; return null; }
+  activeRec = r;
+  return r;
+}
+function stopListening(){ try { if (activeRec) activeRec.abort(); } catch(e){} activeRec = null; }
+
+/* ---------------- view state ---------------- */
+let view = "today", sess = null, exam = null, eng = null, browse = {f:"all", q:""};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffled = a => { const b = a.slice(); for (let i = b.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); const t=b[i]; b[i]=b[j]; b[j]=t; } return b; };
+const dueIds = () => Q.filter(q => isDue(q.id)).map(q => q.id);
+
+/* ---------------- screens ---------------- */
+function screenToday(){
+  const p = me(), r = readiness(), pct = Math.round(r * 100);
+  const due = dueIds().length;
+  const mastered = Q.filter(q => (rec(q.id) || {}).box === 5).length;
+  const unseen = Q.filter(q => !rec(q.id)).length;
+  const missingOwn = Q.filter(q => q.own && !(p.own[q.id] || "").trim());
+  const left = daysToInterview();
+
+  const tone = pct >= 90 ? "ok" : pct >= 65 ? "warn" : "bad";
+  const verdict = pct >= 90 ? "Comfortably ready" : pct >= 65 ? "Nearly there" : pct >= 30 ? "Getting started" : "Early days";
+
+  // weakest subsections by mean confidence
+  const groups = {};
+  Q.forEach(q => {
+    const k = q.sub || q.sec;
+    (groups[k] = groups[k] || []).push(confidence(q));
+  });
+  const weak = Object.entries(groups)
+    .map(([k, v]) => [k, v.reduce((a,b) => a+b, 0) / v.length])
+    .sort((a,b) => a[1] - b[1]).slice(0, 3);
+
+  const R = 96, LEN = Math.PI * R, off = LEN * (1 - r);
+  const tickA = Math.PI * (1 - 0.9);
+  const tx1 = 120 + (R-9)*Math.cos(tickA), ty1 = 116 - (R-9)*Math.sin(tickA);
+  const tx2 = 120 + (R+9)*Math.cos(tickA), ty2 = 116 - (R+9)*Math.sin(tickA);
+
+  return `
+  <div class="stack" style="gap:1rem">
+    <div class="card">
+      <div class="eyebrow">Chance of passing today</div>
+      <div class="gauge">
+        <svg viewBox="0 0 240 132" role="img" aria-label="Estimated pass chance ${pct} percent">
+          <path d="M24 116 A ${R} ${R} 0 0 1 216 116" fill="none" stroke="var(--surface-2)" stroke-width="13"/>
+          <path d="M24 116 A ${R} ${R} 0 0 1 216 116" fill="none" stroke="var(--${tone})" stroke-width="13"
+                stroke-linecap="round" stroke-dasharray="${LEN.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+          <line x1="${tx1.toFixed(1)}" y1="${ty1.toFixed(1)}" x2="${tx2.toFixed(1)}" y2="${ty2.toFixed(1)}"
+                stroke="var(--ink-faint)" stroke-width="1.5"/>
+        </svg>
+        <div class="pct" style="color:var(--${tone})">${pct}<span style="font-size:1.2rem">%</span></div>
+        <div class="verdict" style="color:var(--${tone})">${verdict}</div>
+        <div class="sub">In 100 simulated tests — 20 questions drawn from the 128, 12 needed — you'd pass ${pct} of them. The tick marks 90%.</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b class="num">${due}</b><span>Due now</span></div>
+        <div class="stat"><b class="num">${mastered}</b><span>Mastered</span></div>
+        <div class="stat"><b class="num">${unseen}</b><span>Unseen</span></div>
+      </div>
+    </div>
+
+    <button class="btn primary wide" data-act="study">${due ? `Start drill — ${Math.min(due, 20)} question${Math.min(due,20)===1?"":"s"}` : "Study ahead"}</button>
+
+    ${left !== null ? `<div class="note ${left <= 14 ? "" : "info"}">
+      <b>${left > 0 ? left + " day" + (left === 1 ? "" : "s") + " until your interview" : left === 0 ? "Your interview is today" : "Interview date has passed"}</b>
+      ${left > 0 && left <= 21 ? " — review intervals are compressed so every question resurfaces before then." : ""}
+    </div>` : ""}
+
+    ${missingOwn.length ? `<div class="note">
+      <b>${missingOwn.length} question${missingOwn.length===1?"":"s"} still need your own answer.</b>
+      Your senators, representative, governor and state capital depend on where you live.
+      <div style="margin-top:.5rem"><button class="btn" data-act="settings">Fill them in</button></div>
+    </div>` : ""}
+
+    ${weak.length ? `<div class="card">
+      <div class="eyebrow">Weakest topics</div>
+      ${weak.map(([k, v]) => `
+        <div class="row">
+          <div class="grow" style="font-size:.9rem">${esc(k)}</div>
+          <div class="chip ${v >= 0.8 ? "ok" : v >= 0.55 ? "warn" : "bad"}">${Math.round(v*100)}%</div>
+        </div>`).join("")}
+    </div>` : ""}
+
+    ${p.exams.length ? `<div class="card">
+      <div class="eyebrow">Recent mock tests</div>
+      ${p.exams.slice(-4).reverse().map(e => `
+        <div class="row" style="font-size:.87rem">
+          <span class="chip ${e.passed ? "ok" : "bad"}">${e.passed ? "Passed" : "Failed"}</span>
+          <span class="grow num">${e.correct} of ${e.asked} correct</span>
+          <span class="tiny">${new Date(e.ts).toLocaleDateString()}</span>
+        </div>`).join("")}
+    </div>` : ""}
+
+    <div class="foot">
+      Questions and answers verbatim from ${SOURCE}. This is the 2025 civics test —
+      128 questions, for Form N-400 filed on or after 20 Oct 2025.
+      Officeholder answers change; re-check them at
+      <a href="https://www.uscis.gov/citizenship/testupdates" target="_blank" rel="noopener">uscis.gov/citizenship/testupdates</a>
+      before your interview. Unofficial study aid, not legal advice.
+    </div>
+  </div>`;
+}
+
+const ROUND = 20;  // a sitting you can actually finish; "Another round" continues
+function startSession(){
+  let ids = dueIds();
+  if (!ids.length) {
+    ids = Q.map(q => q.id).sort((a, b) => {
+      const ra = rec(a), rb = rec(b);
+      return (ra ? ra.box : 0) - (rb ? rb.box : 0);
+    });
+  }
+  ids = shuffled(ids).slice(0, ROUND);
+  sess = {queue: ids, i: 0, done: 0, total: ids.length, shown: false, heard: null, hit: null};
+  view = "study";
+}
+
+function askCard(q, opts){
+  const p = me();
+  const own = q.own ? (p.own[q.id] || "").trim() : null;
+  const answers = q.own ? (own ? [own] : []) : q.a;
+  const needs = (q.n || 1) > 1;
+  return `
+    <div class="row" style="gap:.4rem; flex-wrap:wrap">
+      <span class="eyebrow">${esc(q.sub || q.sec)}</span>
+      ${q.star ? `<span class="chip star">65/20</span>` : ""}
+      ${q.own ? `<span class="chip warn">Your answer</span>` : ""}
+      ${needs ? `<span class="chip">Name ${q.n}</span>` : ""}
+    </div>
+    <div class="qtext">${esc(q.q)}</div>
+    <div class="row">
+      <button class="btn ghost" data-act="say" data-text="${esc(q.q)}" aria-label="Read the question aloud">Hear it again</button>
+      ${micUsable() && !opts.shown ? `<button class="btn ghost" data-act="mic">${opts.listening ? "Listening…" : "Answer with mic"}</button>` : ""}
+    </div>
+    ${opts.heard ? `<div class="heard ${opts.hit ? "hit" : "miss"}">
+      <b>Heard:</b> ${esc(opts.heard)}<br>
+      <span class="tiny">${opts.hit ? "Sounds right — confirm below." : "Not matched. Speech recognition is unreliable; grade yourself."}</span>
+    </div>` : ""}
+    ${opts.shown ? `
+      ${answers.length ? `<ul class="answers">${answers.map(a => `<li>${esc(a)}</li>`).join("")}</ul>`
+        : `<div class="note">You haven't saved your answer for this one yet.
+             <div style="margin-top:.5rem"><button class="btn" data-act="settings">Add it</button></div></div>`}
+      ${needs && !q.own ? `<div class="tiny">Any ${q.n} of these count.</div>`
+        : (!q.own && q.a.length > 1 ? `<div class="tiny">Any one of these counts.</div>` : "")}
+      ${q.volatile ? `<div class="note">This answer changes with elections and appointments. Correct as of ${esc(q.volatile)} —
+        <a href="https://www.uscis.gov/citizenship/testupdates" target="_blank" rel="noopener">verify before your interview</a>.</div>` : ""}
+      ${q.lookup ? `<div class="tiny">Look yours up at <a href="${esc(q.lookup[1])}" target="_blank" rel="noopener">${esc(q.lookup[0])}</a>.</div>` : ""}
+    ` : ""}`;
+}
+
+function screenStudy(){
+  if (!sess) startSession();
+  if (sess.i >= sess.queue.length){
+    const pct = Math.round(readiness() * 100);
+    return `<div class="stack" style="gap:1rem">
+      <div class="card">
+        <div class="eyebrow">Session complete</div>
+        <h2 style="font-family:var(--serif); font-size:1.6rem; font-weight:400">${sess.done} question${sess.done===1?"":"s"} reviewed.</h2>
+        <div class="muted">Your pass estimate is now <b class="num">${pct}%</b>.</div>
+      </div>
+      <button class="btn primary wide" data-act="study-restart">Another round</button>
+      <button class="btn wide" data-act="go-today">Back to today</button>
+    </div>`;
+  }
+  const q = BY_ID[sess.queue[sess.i]];
+  const pctDone = Math.round((sess.i / sess.queue.length) * 100);
+  return `<div class="drill">
+    <div class="progressbar"><i style="width:${pctDone}%"></i></div>
+    <div class="row"><span class="tiny grow">Question ${sess.i + 1} of ${sess.queue.length}</span>
+      <button class="btn ghost" data-act="end-session">End</button></div>
+    ${askCard(q, sess)}
+    <div class="spacer"></div>
+    ${sess.shown ? `<div class="grades">
+        <button class="grade g-bad" data-act="grade" data-g="bad"><b>Missed</b>start over</button>
+        <button class="grade g-warn" data-act="grade" data-g="warn"><b>Shaky</b>see it again</button>
+        <button class="grade g-ok" data-act="grade" data-g="ok"><b>Got it</b>space it out</button>
+      </div>`
+      : `<button class="btn primary wide" data-act="reveal">Show the answer</button>`}
+  </div>`;
+}
+
+function screenExam(){
+  if (!exam) return `<div class="stack" style="gap:1rem">
+    <div class="card">
+      <div class="eyebrow">Mock civics test</div>
+      <h2 style="font-family:var(--serif); font-size:1.5rem; font-weight:400">Twenty questions, twelve to pass.</h2>
+      <div class="muted">Same rules as the real thing: the officer draws up to 20 questions from all 128 and stops
+        as soon as you reach 12 right or 9 wrong. Nothing here changes your review schedule.</div>
+    </div>
+    <button class="btn primary wide" data-act="exam-start">Begin</button>
+    ${me().exams.length ? `<div class="card"><div class="eyebrow">History</div>
+      ${me().exams.slice().reverse().slice(0,8).map(e => `<div class="row" style="font-size:.87rem">
+        <span class="chip ${e.passed?"ok":"bad"}">${e.passed?"Passed":"Failed"}</span>
+        <span class="grow num">${e.correct} of ${e.asked}</span>
+        <span class="tiny">${new Date(e.ts).toLocaleDateString()}</span></div>`).join("")}
+    </div>` : ""}
+  </div>`;
+
+  if (exam.over){
+    const missed = exam.wrong.map(id => BY_ID[id]);
+    return `<div class="stack" style="gap:1rem">
+      <div class="card" style="border-color:var(--${exam.passed?"ok":"bad"})">
+        <div class="eyebrow" style="color:var(--${exam.passed?"ok":"bad"})">${exam.passed ? "Pass" : "Not this time"}</div>
+        <h2 style="font-family:var(--serif); font-size:1.9rem; font-weight:400" class="num">${exam.correct} of ${exam.asked} correct</h2>
+        <div class="muted">${exam.passed
+          ? "The officer would have stopped asking at twelve."
+          : "Nine wrong ends the test. The questions you missed are below — they've been moved to the front of your review queue."}</div>
+      </div>
+      ${missed.length ? `<div class="card"><div class="eyebrow">Missed</div>
+        ${missed.map(q => `<div class="qrow" style="border:none; padding:.4rem 0">
+          <span class="id num">${q.id}</span><span class="q">${esc(q.q)}</span></div>`).join("")}
+      </div>` : ""}
+      <button class="btn primary wide" data-act="exam-again">Take another</button>
+      <button class="btn wide" data-act="go-today">Back to today</button>
+    </div>`;
+  }
+
+  const q = BY_ID[exam.queue[exam.i]];
+  return `<div class="drill">
+    <div class="row">
+      <span class="chip ok num">${exam.correct} right</span>
+      <span class="chip bad num">${exam.wrong.length} wrong</span>
+      <span class="grow"></span>
+      <span class="tiny num">Q${exam.i + 1}</span>
+    </div>
+    ${askCard(q, exam)}
+    <div class="spacer"></div>
+    ${exam.shown
+      ? `<div class="grades" style="grid-template-columns:1fr 1fr">
+          <button class="grade g-bad" data-act="exam-mark" data-ok="0"><b>Wrong</b></button>
+          <button class="grade g-ok" data-act="exam-mark" data-ok="1"><b>Right</b></button>
+        </div>`
+      : `<button class="btn primary wide" data-act="exam-reveal">Show the answer</button>`}
+  </div>`;
+}
+
+function screenEnglish(){
+  if (!eng) eng = {mode:"reading", i:0, shown:false, typed:"", checked:null, heard:null};
+  const list = eng.mode === "reading" ? ENG.reading : ENG.writing;
+  const sentence = list[eng.i % list.length];
+
+  const tabs = `<div class="filters">
+    <button data-act="eng-mode" data-m="reading" aria-pressed="${eng.mode==="reading"}">Reading</button>
+    <button data-act="eng-mode" data-m="writing" aria-pressed="${eng.mode==="writing"}">Writing</button>
+  </div>`;
+
+  if (eng.mode === "reading"){
+    return `<div class="stack" style="gap:1rem">
+      ${tabs}
+      <div class="note info">You must read <b>1 of 3</b> sentences correctly. Read this out loud.</div>
+      <div class="card">
+        <div class="eyebrow">Sentence ${eng.i % list.length + 1} of ${list.length}</div>
+        <div class="qtext">${esc(sentence)}</div>
+        <div class="row">
+          <button class="btn ghost" data-act="say" data-text="${esc(sentence)}">Hear it read</button>
+          ${micUsable() ? `<button class="btn ghost" data-act="eng-mic">${eng.listening ? "Listening…" : "Check with mic"}</button>` : ""}
+        </div>
+        ${eng.heard ? `<div class="heard ${eng.hit?"hit":"miss"}"><b>Heard:</b> ${esc(eng.heard)}</div>` : ""}
+      </div>
+      <div class="grades" style="grid-template-columns:1fr 1fr">
+        <button class="grade g-warn" data-act="eng-grade" data-g="0"><b>Struggled</b></button>
+        <button class="grade g-ok" data-act="eng-grade" data-g="1"><b>Read it cleanly</b></button>
+      </div>
+      <div class="foot">Sentences built from the official USCIS reading vocabulary list (all ${ENG.reading.length} use only words on that list).
+        USCIS publishes the word list, not the test sentences — so these are practice, not the exact sentences you'll be given.</div>
+    </div>`;
+  }
+
+  return `<div class="stack" style="gap:1rem">
+    ${tabs}
+    <div class="note info">You must write <b>1 of 3</b> sentences correctly. Listen, then type what you hear.</div>
+    <div class="card">
+      <div class="eyebrow">Sentence ${eng.i % list.length + 1} of ${list.length}</div>
+      <button class="btn wide" data-act="say" data-text="${esc(sentence)}">Play the sentence</button>
+      <label>What you heard
+        <textarea data-field="typed" placeholder="Type it here" spellcheck="false" autocapitalize="sentences">${esc(eng.typed)}</textarea>
+      </label>
+      ${eng.checked ? `
+        <div class="divider"></div>
+        <div class="eyebrow">Yours</div>
+        <div class="wdiff">${eng.checked.diff}</div>
+        <div class="eyebrow" style="margin-top:.5rem">Target</div>
+        <div class="qtext" style="font-size:1.15rem">${esc(sentence)}</div>
+        <div class="note ${eng.checked.ok ? "info" : ""}">${eng.checked.ok
+          ? "Every word matches."
+          : "Some words differ. USCIS accepts minor spelling slips that don't change the meaning, and doesn't grade capitalisation or punctuation."}</div>` : ""}
+    </div>
+    <div class="row" style="gap:.5rem">
+      <button class="btn primary grow" data-act="eng-check">Check</button>
+      <button class="btn grow" data-act="eng-next">Next sentence</button>
+    </div>
+    <div class="foot">Sentences built from the official USCIS writing vocabulary list (all ${ENG.writing.length} use only words on that list).
+      USCIS publishes the word list, not the test sentences.</div>
+  </div>`;
+}
+
+function screenBrowse(){
+  const term = browse.q.toLowerCase();
+  const rows = Q.filter(q => {
+    if (browse.f === "star" && !q.star) return false;
+    if (browse.f === "weak"){ const r = rec(q.id); if (r && r.box >= 4) return false; }
+    if (browse.f === "unseen" && rec(q.id)) return false;
+    if (term && !(q.q + " " + q.a.join(" ")).toLowerCase().includes(term)) return false;
+    return true;
+  });
+  return `<div class="stack" style="gap:.5rem">
+    <input type="text" data-field="search" placeholder="Search all 128 questions" value="${esc(browse.q)}" aria-label="Search questions">
+    <div class="filters">
+      ${[["all","All 128"],["star","65/20 set"],["weak","Needs work"],["unseen","Unseen"]]
+        .map(([k,l]) => `<button data-act="filter" data-f="${k}" aria-pressed="${browse.f===k}">${l}</button>`).join("")}
+    </div>
+    <div class="tiny">${rows.length} question${rows.length===1?"":"s"}</div>
+    <div>${rows.map(q => {
+      const r = rec(q.id);
+      const open = browse.open === q.id;
+      const answers = q.own ? [(me().own[q.id] || "").trim() || "— not set —"] : q.a;
+      return `<button class="qrow" data-act="peek" data-id="${q.id}" aria-expanded="${open}">
+        <span class="box" data-b="${r ? r.box : 0}" aria-hidden="true"></span>
+        <span class="id num">${q.id}</span>
+        <span class="q">${esc(q.q)}${q.star ? ` <span class="chip star">65/20</span>` : ""}
+          ${open ? `<ul class="answers" style="margin-top:.55rem">${answers.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+        </span>
+      </button>`;
+    }).join("")}</div>
+  </div>`;
+}
+
+function screenSettings(){
+  const p = me();
+  const ownQs = Q.filter(q => q.own);
+  return `<div class="stack" style="gap:1rem">
+    <div class="card">
+      <div class="eyebrow">Who's studying</div>
+      <div class="row" style="flex-wrap:wrap; gap:.4rem">
+        ${Object.entries(S.profiles).map(([id, pr]) => `
+          <button class="btn" data-act="switch" data-id="${id}"
+            style="${id === S.active ? "border-color:var(--accent); color:var(--accent)" : ""}">${esc(pr.name)}</button>`).join("")}
+        <button class="btn ghost" data-act="add-profile">+ Add person</button>
+      </div>
+      <label>Name<input type="text" data-field="name" value="${esc(p.name)}"></label>
+      <div class="tiny">Progress is stored on this device only, and each person here keeps their own. Opening the link on another
+        phone starts that phone fresh.</div>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Interview date</div>
+      <label>Optional — compresses your review schedule as it gets close
+        <input type="date" data-field="interview" value="${esc(p.interview)}"></label>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Your own answers</div>
+      <div class="tiny">Four questions depend on where you live. Look them up once and they'll be treated as
+        the correct answers in drills and mock tests.</div>
+      ${ownQs.map(q => `<label>${esc(q.q)}
+        <input type="text" data-own="${q.id}" value="${esc(p.own[q.id] || "")}" placeholder="${esc(q.own)}">
+        <span class="tiny">Look it up at <a href="${esc(q.lookup[1])}" target="_blank" rel="noopener">${esc(q.lookup[0])}</a></span>
+      </label>`).join("")}
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Voice</div>
+      <button class="btn" data-act="toggle-voice">Read questions aloud: <b>${p.voice ? "on" : "off"}</b></button>
+      <div class="tiny">${SR
+        ? (micBlocked
+            ? "Microphone answering was blocked by the browser, so it's switched off. Self-grading works exactly the same."
+            : "Your browser supports answering by microphone. It may still ask permission, and it can misjudge accents — you always confirm the grade yourself.")
+        : "This browser has no speech recognition, so microphone answering is off. Everything else works."}</div>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Start over</div>
+      <button class="btn" data-act="reset">Erase ${esc(p.name)}'s progress</button>
+    </div>
+
+    <div class="foot">Source: ${SOURCE}. Study aid only — not legal advice, and not affiliated with USCIS.</div>
+  </div>`;
+}
+
+/* ---------------- render ---------------- */
+const TABS = [["today","Today"],["study","Study"],["exam","Exam"],["english","English"],["browse","All"]];
+function render(){
+  const p = me();
+  const body =
+    view === "study"   ? screenStudy()
+  : view === "exam"    ? screenExam()
+  : view === "english" ? screenEnglish()
+  : view === "browse"  ? screenBrowse()
+  : view === "settings"? screenSettings()
+  : screenToday();
+
+  document.getElementById("app").innerHTML = `
+    <div class="top">
+      <button class="who" data-act="settings"><span class="dot"></span>${esc(p.name)}</button>
+      <span class="grow"></span>
+      <span class="eyebrow">2025 civics test</span>
+    </div>
+    ${body}
+    <nav class="tabs" aria-label="Sections">
+      ${TABS.map(([k, l]) => `<button data-act="tab" data-v="${k}"
+        ${view === k ? 'aria-current="page"' : ""}>${l}</button>`).join("")}
+    </nav>`;
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.dataset.act;
+
+  if (act === "tab"){ stopListening(); view = el.dataset.v; if (view === "study" && !sess) startSession(); return render(); }
+  if (act === "go-today"){ view = "today"; return render(); }
+  if (act === "settings"){ view = "settings"; return render(); }
+  if (act === "say"){ return speak(el.dataset.text, 0.88); }
+
+  if (act === "study"){ startSession(); render(); return speakCurrent(); }
+  if (act === "study-restart"){ startSession(); render(); return speakCurrent(); }
+  if (act === "end-session"){ sess = null; view = "today"; return render(); }
+  if (act === "reveal"){ sess.shown = true; return render(); }
+  if (act === "grade"){
+    const q = BY_ID[sess.queue[sess.i]], g = el.dataset.g;
+    record(q.id, g);
+    sess.done++;
+    if (g === "bad" && sess.queue.length < 60) sess.queue.splice(sess.i + 5, 0, q.id); // resurface this session
+    sess.i++; sess.shown = false; sess.heard = null; sess.hit = null;
+    render(); return speakCurrent();
+  }
+  if (act === "mic") return runMic(sess, BY_ID[sess.queue[sess.i]]);
+
+  if (act === "exam-start" || act === "exam-again"){
+    exam = {queue: shuffled(Q.map(q => q.id)).slice(0, 20), i:0, correct:0, wrong:[], asked:0, shown:false, over:false};
+    render(); return speakCurrent();
+  }
+  if (act === "exam-reveal"){ exam.shown = true; return render(); }
+  if (act === "exam-mark"){
+    const q = BY_ID[exam.queue[exam.i]];
+    exam.asked++;
+    if (el.dataset.ok === "1") exam.correct++; else exam.wrong.push(q.id);
+    if (exam.correct >= 12 || exam.wrong.length >= 9 || exam.i >= 19){
+      exam.over = true; exam.passed = exam.correct >= 12;
+      exam.wrong.forEach(id => record(id, "bad"));
+      me().exams.push({ts:Date.now(), asked:exam.asked, correct:exam.correct, passed:exam.passed});
+      save(); return render();
+    }
+    exam.i++; exam.shown = false; exam.heard = null; exam.hit = null;
+    render(); return speakCurrent();
+  }
+
+  if (act === "eng-mode"){ eng = {mode:el.dataset.m, i:0, shown:false, typed:"", checked:null, heard:null}; return render(); }
+  if (act === "eng-grade" || act === "eng-next"){
+    eng.i++; eng.typed = ""; eng.checked = null; eng.heard = null; eng.hit = null;
+    render();
+    if (eng.mode === "writing") speak(ENG.writing[eng.i % ENG.writing.length], 0.82);
+    return;
+  }
+  if (act === "eng-check"){
+    const target = ENG.writing[eng.i % ENG.writing.length];
+    eng.checked = diffWords(target, eng.typed);
+    return render();
+  }
+  if (act === "eng-mic"){
+    const s = ENG.reading[eng.i % ENG.reading.length];
+    return runMicRaw(eng, heard => saidAnswer(s, heard));
+  }
+
+  if (act === "filter"){ browse.f = el.dataset.f; return render(); }
+  if (act === "peek"){ const id = +el.dataset.id; browse.open = browse.open === id ? null : id; return render(); }
+
+  if (act === "switch"){ S.active = el.dataset.id; sess = exam = eng = null; save(); return render(); }
+  if (act === "add-profile"){
+    const id = "p" + (Date.now() % 1e7);
+    S.profiles[id] = newProfile("Person " + (Object.keys(S.profiles).length + 1));
+    S.active = id; sess = exam = eng = null; save(); return render();
+  }
+  if (act === "toggle-voice"){ me().voice = !me().voice; save(); return render(); }
+  if (act === "reset"){
+    if (!confirm("Erase " + me().name + "'s progress? Your saved answers and interview date are kept.")) return;
+    const p2 = me(); p2.civics = {}; p2.eng = {r:{},w:{}}; p2.exams = [];
+    sess = exam = null; save(); return render();
+  }
+});
+
+document.addEventListener("input", e => {
+  const f = e.target.dataset.field, own = e.target.dataset.own;
+  if (own !== undefined){ me().own[own] = e.target.value; save(); return; }
+  if (f === "name"){ me().name = e.target.value || "Me"; save(); return; }
+  if (f === "interview"){ me().interview = e.target.value; save(); return; }
+  if (f === "typed"){ eng.typed = e.target.value; return; }
+  if (f === "search"){ browse.q = e.target.value; const pos = e.target.selectionStart; render();
+    const n = document.querySelector('[data-field="search"]'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } }
+});
+
+function speakCurrent(){
+  if (view === "study" && sess && sess.i < sess.queue.length) speak(BY_ID[sess.queue[sess.i]].q);
+  else if (view === "exam" && exam && !exam.over) speak(BY_ID[exam.queue[exam.i]].q);
+}
+function runMic(ctx, q){
+  runMicRaw(ctx, heard => suggest(q, heard));
+}
+function runMicRaw(ctx, judge){
+  if (!micUsable()) return render();
+  ctx.listening = true; render();
+  const ok = listen(
+    heard => { ctx.heard = heard; ctx.hit = judge(heard); },
+    () => { ctx.listening = false; render(); }
+  );
+  if (!ok){ ctx.listening = false; render(); }
+}
+function diffWords(target, typed){
+  const clean = s => s.toLowerCase().replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
+  const t = clean(target).split(" ").filter(Boolean);
+  const u = clean(typed).split(" ").filter(Boolean);
+  const shown = typed.trim().split(/\s+/).filter(Boolean);
+  let ok = t.length === u.length;
+  const parts = shown.map((w, i) => {
+    const good = u[i] === t[i];
+    if (!good) ok = false;
+    return `<span class="${good ? "w-ok" : "w-no"}">${esc(w)}</span>`;
+  });
+  for (let i = u.length; i < t.length; i++){ ok = false; parts.push(`<span class="w-add">${esc(t[i])}</span>`); }
+  return {ok, diff: parts.join("") || `<span class="w-add">nothing typed</span>`};
+}
+
+render();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  // Offline cache is a bonus; if it fails the app still works entirely.
+  const reg = () => navigator.serviceWorker.register("./sw.js").catch(() => {});
+  if (document.readyState === "complete") reg(); else addEventListener("load", reg);
+}
+</script>
+</body>
+</html>
